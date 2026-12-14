@@ -1,1 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<link rel="icon" href="data:,">
+<title>NISIBON CLIP STUDIO</title>
 
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ background:#0b1220;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+
+header{
+ background:#111e30;
+ padding:20px;
+ text-align:center;
+ border-bottom:2px solid #168bd2;
+}
+
+header h1{
+ margin:0;
+ font-size:24px;
+}
+
+header span{color:#43c5e8}
+
+header p{color:#a9b8ca;font-size:13px}
+
+main{
+ max-width:850px;
+ margin:auto;
+ padding:15px;
+}
+
+.card{
+ background:#142237;
+ border:1px solid #293c55;
+ border-radius:15px;
+ padding:17px;
+ margin-bottom:16px;
+}
+
+h2{font-size:18px}
+
+button,.upload{
+ border:0;
+ padding:13px;
+ border-radius:9px;
+ background:#168bd2;
+ color:white;
+ font-weight:bold;
+ cursor:pointer;
+ display:inline-block;
+ margin:4px 2px;
+}
+
+.secondary{background:#30435c}
+
+input[type=file]{display:none}
+
+video{
+ width:100%;
+ max-height:430px;
+ background:black;
+ border-radius:10px;
+ margin-top:12px;
+}
+
+input[type=number]{
+ width:100%;
+ padding:12px;
+ border-radius:8px;
+ border:1px solid #40536c;
+ background:#0b1628;
+ color:white;
+}
+
+input[type=range]{
+ width:100%;
+ accent-color:#43c5e8;
+}
+
+label{font-size:13px;color:#a9c5df}
+
+.grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px;
+}
+
+.status{
+ background:#091727;
+ padding:13px;
+ border-radius:9px;
+ color:#43c5e8;
+ font-size:13px;
+ margin-top:12px;
+}
+
+footer{
+ text-align:center;
+ padding:20px;
+ color:#8ca1b9;
+ font-size:12px;
+}
+
+@media(max-width:500px){
+ .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>NISIBON<span> CLIP STUDIO</span></h1>
+<p>Tu estudio de edición de videos desde el teléfono</p>
+</header>
+
+<main>
+
+<div class="card">
+<h2>🎬 Importar video</h2>
+
+<label class="upload" for="videoFile">
+📁 Seleccionar video
+</label>
+
+<input id="videoFile" type="file" accept="video/*">
+
+<video id="video" controls playsinline></video>
+
+<div id="status" class="status">
+Esperando que selecciones un video.
+</div>
+</div>
+
+<div class="card">
+<h2>✂️ Editor de clips</h2>
+
+<div class="grid">
+
+<div>
+<label>Inicio del clip (segundos)</label>
+<input type="number" id="start" value="0" min="0" step="0.1">
+</div>
+
+<div>
+<label>Final del clip (segundos)</label>
+<input type="number" id="end" value="0" min="0" step="0.1">
+</div>
+
+</div>
+
+<br>
+
+<label>Seleccionar inicio</label>
+<input type="range" id="startRange" min="0" max="100" value="0">
+
+<br><br>
+
+<label>Seleccionar final</label>
+<input type="range" id="endRange" min="0" max="100" value="100">
+
+<br><br>
+
+<button onclick="previewClip()">▶ Vista previa</button>
+
+<button onclick="exportClip()">⬇ Exportar clip</button>
+
+</div>
+
+<div class="card">
+<h2>📺 Grabación de pantalla</h2>
+
+<p style="color:#a9b8ca;font-size:13px">
+Puedes grabar una pantalla compartida en navegadores compatibles.
+En Android también puedes utilizar la grabadora de pantalla integrada
+del teléfono y después importar el video.
+</p>
+
+<button class="secondary" onclick="recordScreen()">
+🔴 Grabar pantalla
+</button>
+
+</div>
+
+<div class="card">
+<h2>Información</h2>
+<p style="color:#a9b8ca;font-size:13px">
+NISIBON CLIP STUDIO permite editar videos locales.
+No descarga transmisiones protegidas ni evita restricciones
+de las plataformas.
+</p>
+</div>
+
+</main>
+
+<footer>
+NISIBON CLIP STUDIO © 2026
+</footer>
+
+<script>
+
+const video=document.getElementById("video");
+
+let videoURL=null;
+
+const status=document.getElementById("status");
+
+let stopPreviewListener=null;
+
+function message(text){
+ status.textContent=text;
+}
+
+document.getElementById("videoFile")
+.addEventListener("change",function(){
+
+ const file=this.files[0];
+
+ if(!file)return;
+
+ if(videoURL)URL.revokeObjectURL(videoURL);
+
+ videoURL=URL.createObjectURL(file);
+
+ video.src=videoURL;
+
+ video.onloadedmetadata=function(){
+
+ document.getElementById("start").value=0;
+
+ document.getElementById("end").value=video.duration;
+
+ document.getElementById("startRange").max=video.duration;
+
+ document.getElementById("endRange").max=video.duration;
+
+ document.getElementById("endRange").value=video.duration;
+
+ message("Video cargado correctamente.");
+
+ };
+
+});
+
+document.getElementById("startRange")
+.oninput=function(){
+
+ const end=Number(document.getElementById("end").value);
+ let start=Number(this.value);
+ if(Number.isFinite(end)&&start>end){
+  start=end;
+  this.value=start;
+ }
+ document.getElementById("start").value=start;
+
+};
+
+document.getElementById("endRange")
+.oninput=function(){
+
+ const start=Number(document.getElementById("start").value);
+ let end=Number(this.value);
+ if(Number.isFinite(start)&&end<start){
+  end=start;
+  this.value=end;
+ }
+ document.getElementById("end").value=end;
+
+};
+
+document.getElementById("start")
+.onchange=function(){
+
+ const value=Math.max(0,Number(this.value)||0);
+ const end=Number(document.getElementById("end").value);
+ this.value=(Number.isFinite(end)&&value>0&&value>end)?end:value;
+ document.getElementById("startRange").value=this.value;
+
+};
+
+document.getElementById("end")
+.onchange=function(){
+
+ const value=Number(this.value);
+ const duration=Number.isFinite(video.duration)?video.duration:0;
+ const start=Number(document.getElementById("start").value)||0;
+ this.value=Math.min(duration,Math.max(start,Number.isFinite(value)?value:start));
+ document.getElementById("endRange").value=this.value;
+
+};
+
+function getTimes(){
+
+ const start=Number(document.getElementById("start").value);
+
+ const end=Number(document.getElementById("end").value);
+
+ if(!video.src||!Number.isFinite(video.duration)){
+ message("Primero selecciona un video.");
+ return null;
+ }
+
+ if(start<0||end<=start||end>video.duration){
+ message("Revisa el inicio y el final del clip.");
+ return null;
+ }
+
+ return {start,end};
+
+}
+
+function previewClip(){
+
+ const times=getTimes();
+
+ if(!times)return;
+
+ video.pause();
+
+ if(stopPreviewListener){
+  video.removeEventListener("timeupdate",stopPreviewListener);
+ }
+
+ video.currentTime=times.start;
+
+ function stopPreview(){
+
+ if(video.currentTime>=times.end){
+
+ video.pause();
+
+ video.removeEventListener("timeupdate",stopPreview);
+ stopPreviewListener=null;
+
+ }
+
+ }
+
+ video.addEventListener("timeupdate",stopPreview);
+ stopPreviewListener=stopPreview;
+
+ message("Reproduciendo fragmento seleccionado.");
+
+ video.play().catch(()=>{
+  message("No se pudo iniciar la reproducción.");
+ });
+
+}
+
+async function exportClip(){
+
+ const times=getTimes();
+
+ if(!times)return;
+
+ if(!video.captureStream&&!video.mozCaptureStream){
+ message("Tu navegador no permite esta exportación. Prueba Chrome en una computadora.");
+ return;
+ }
+
+ if(typeof MediaRecorder==="undefined"){
+  message("Tu navegador no permite esta exportación.");
+  return;
+ }
+
+ const stream=(video.captureStream||video.mozCaptureStream).call(video);
+
+ const mime=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+ ?"video/webm;codecs=vp9":"video/webm";
+
+ let recorder;
+
+ try{
+ recorder=new MediaRecorder(stream,{mimeType:mime});
+ }catch(e){
+ stream.getTracks().forEach(t=>t.stop());
+ message("No se pudo iniciar la exportación.");
+ return;
+ }
+
+ const chunks=[];
+
+ recorder.ondataavailable=function(e){
+ if(e.data.size)chunks.push(e.data);
+ };
+
+ recorder.onstop=function(){
+
+ const blob=new Blob(chunks,{type:"video/webm"});
+
+ const url=URL.createObjectURL(blob);
+
+ const a=document.createElement("a");
+
+ a.href=url;
+
+ a.download="nisibon-clip-"+Date.now()+".webm";
+
+ a.click();
+
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+
+ stream.getTracks().forEach(t=>t.stop());
+
+ message("Clip exportado correctamente. Revisa Descargas.");
+
+ };
+
+ video.pause();
+
+ video.currentTime=times.start;
+
+ await new Promise(resolve=>{
+ if(Math.abs(video.currentTime-times.start)<0.01){
+  resolve();
+  return;
+ }
+ video.addEventListener("seeked",resolve,{once:true});
+ });
+
+ recorder.start();
+
+ await video.play().catch(()=>{
+  if(recorder.state!=="inactive")recorder.stop();
+  message("No se pudo reproducir el clip para exportarlo.");
+ });
+
+ if(recorder.state==="inactive")return;
+
+ message("Exportando clip...");
+
+ function finish(){
+
+ if(video.currentTime>=times.end){
+
+ video.pause();
+
+ video.removeEventListener("timeupdate",finish);
+ video.removeEventListener("ended",finish);
+
+ if(recorder.state!=="inactive")recorder.stop();
+
+ }
+
+ }
+
+ video.addEventListener("timeupdate",finish);
+ video.addEventListener("ended",finish,{once:true});
+
+}
+
+async function recordScreen(){
+
+ if(!navigator.mediaDevices||
+ !navigator.mediaDevices.getDisplayMedia){
+
+ message("Tu navegador no admite grabación de pantalla. Utiliza la grabadora del teléfono.");
+
+ return;
+
+ }
+
+ if(typeof MediaRecorder==="undefined"){
+ message("Tu navegador no permite grabar la pantalla.");
+ return;
+ }
+
+ try{
+
+ const stream=await navigator.mediaDevices.getDisplayMedia({
+ video:true,
+ audio:true
+ });
+
+ const recorder=new MediaRecorder(stream);
+
+ const chunks=[];
+
+ recorder.ondataavailable=e=>{
+ if(e.data.size)chunks.push(e.data);
+ };
+
+ recorder.onstop=()=>{
+
+ const blob=new Blob(chunks,{type:recorder.mimeType||"video/webm"});
+
+ const url=URL.createObjectURL(blob);
+
+ const a=document.createElement("a");
+
+ a.href=url;
+
+ a.download="nisibon-grabacion-"+Date.now()+".webm";
+
+ a.click();
+
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+
+ stream.getTracks().forEach(t=>t.stop());
+
+ message("Grabación guardada correctamente.");
+
+ };
+
+ recorder.start();
+
+ message("Grabación iniciada. Detén la captura desde el navegador para guardar.");
+
+ stream.getVideoTracks()[0].addEventListener("ended",()=>{
+
+ if(recorder.state!=="inactive")recorder.stop();
+
+ });
+
+ }catch(e){
+
+ message("Grabación cancelada o permiso denegado.");
+
+ }
+
+}
+
+</script>
+
+</body>
+</html>
+>>>>>>> a25ca1a (Publish NISIBON Clip Studio with GitHub Pages)
